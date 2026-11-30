@@ -107,6 +107,8 @@ clarify → research → design → spec-review → 方案确认(H3) → impleme
 
 **H1/H2/H3 不得被既有工件自动替代**：即使 `tasks/00-kickoff.md`、`AGENTS.md`、`PRD` 已有历史签字，新的 run 仍必须真正停在 Gate 等人确认；只有显式 `--migrate-existing`（一次性、需列证据与 gateHistory）才允许回填。禁止用“台账校验替代确认”。
 
+**每阶段流程审计**：阶段结束前另派一个只读 `stage-auditor`（不能是作者），检查阶段边界/产物/是否提前做后续决策/是否绕过 Gate；产出 `AUDIT-<phase>.md`，blocker 未清不得写 STAGE-RESULT。clarify 必须先写 `CLARIFY-QUESTIONS.md`，auditor 逐条判“产品问题 vs 技术选型”；出现技术选型 ⇒ blocker，移到 design。
+
 **服务器驱动**：每个阶段结束时，该阶段 owner **必须**写 `<run-dir>/STAGE-RESULT.json`：`{"phase":"<phase>","done":true,"artifacts":["..."],"at":"..."}`。插件内的 run controller 只认这个文件：校验后置 `waiting_human` 或推进；不写它 = 阶段没完成，lead 不得自行写 `STATE.phase`。
 ```
 

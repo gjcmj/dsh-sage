@@ -306,6 +306,15 @@ run controller（插件进程内）：唯一允许写 STATE.phase 的一方
 - blocker 未清 ⇒ Gate 不得通过；major 可带风险通过但写 decisions。
 - 引擎检查挑战文件是否存在；不是 prompt 口号。
 
+### 7.1 阶段审计者（每个阶段，不只 H2/H3）
+
+真实 run 反复证明：等人发现“clarify 问了技术方案”已经太晚。因此每个阶段结束都要有独立只读审计者：
+
+- **stage-auditor**：不能是作者，只读；输入 = 当前阶段产物 + `STAGE-RESULT.json` + 前面 Gate 的 decisions；
+- 固定 rubric：阶段内容边界、产物齐全、是否提前做后续阶段决策、是否绕过 Gate/挑战、是否与 PRD/decisions 冲突；
+- 产出 `AUDIT-<phase>.md`：blocker/major/minor + 证据 + 要求；blocker 未清 ⇒ `STAGE-RESULT` 不得被 controller 接受；
+- clarify 必须先把问题写进 `CLARIFY-QUESTIONS.md`，auditor 逐条检查“产品问题 vs 技术选型”；出现技术选型 ⇒ blocker，移到 design；
+- H2/H3 的挑战者是**内容挑刺**；stage-auditor 是**流程挑刺**，两者都要有，不互相替代。
 ## 8. 研究计划
 
 `research/00-plan.md` 包含：

@@ -7,6 +7,15 @@
 
 （暂无）
 
+## 2.3.0
+
+**主题：每阶段独立只读 stage-auditor（流程挑刺，不只 H2/H3）。**
+
+### 变更
+
+- 每个阶段结束前派只读 stage-auditor，检查阶段边界/产物/提前决策/Gate 绕过，产出 `AUDIT-<phase>.md`；blocker 未清不得写 STAGE-RESULT。
+- clarify 必须写 `CLARIFY-QUESTIONS.md`，auditor 逐条判“产品问题 vs 技术选型”；技术选型前移即 blocker。
+- 设计稿新增 7.1；SKILL/PIPELINE 同步。
 ## 2.2.4
 
 **主题：阶段边界——clarify 禁止问技术方案（真实 run 跑偏修正）。**

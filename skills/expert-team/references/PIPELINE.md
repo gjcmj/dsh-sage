@@ -4,7 +4,7 @@
 
 | 阶段 | 执行者 | 输入 | 产出 | 门控（进入下一阶段的条件） |
 |---|---|---|---|---|
-| clarify | pm | TASK.md | `tasks/00-kickoff.md`、`AGENTS.md`（方案版）、`research/00-plan.md`、SPEC/PLAN/TASKS 骨架 | **H1 人签**：章程 + AGENTS + 研究计划；SPEC 验收逐条可测；歧义已问或标假设。**禁止问技术栈/鉴权/DB/部署/交付脚本**（属于 design） |
+| clarify | pm | TASK.md | `tasks/00-kickoff.md`、`AGENTS.md`（方案版）、`research/00-plan.md`、`CLARIFY-QUESTIONS.md`、SPEC/PLAN/TASKS 骨架 | **H1 人签**：章程 + AGENTS + 研究计划；SPEC 验收逐条可测；歧义已问或标假设。**禁止问技术栈/鉴权/DB/部署/交付脚本**（属于 design） |
 | research | researcher（可多子代理） | kickoff、research plan | `research/` 简报 + 各研究项 + `99-synthesis.md` + `RESEARCH.md` | **H2 人评审 + 独立挑刺**：计划项全覆盖；关键未知有证据或显式假设；N/A 有理由；blocker 清零 |
 | design | architect(+dba) | SPEC、RESEARCH、H2 已过 | `docs/PRD.md` 草案（18 维）+ 由 PRD 抽取的 `SPEC.md` + `PLAN.md` 设计段 + TASKS.json | PRD 草案齐 18 维；SPEC 从 PRD 抽取（不另写一套）；契约冻结到签名级；每任务 owner+acceptance+dependsOn |
 | **spec-review** | reviewer + sec(+性能补位) | PRD、SPEC、PLAN | REVIEW-SPEC.md（对 PRD/SPEC 的交叉审查） | PRD 维度/亮点/失败定义/指标可检验；SPEC 与 PRD 一致；TRACE 矩阵；验证者反向推导剔除幻觉 |
