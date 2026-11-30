@@ -17,6 +17,7 @@ check(readFileSync(join(dir, 'DECISIONS.md'), 'utf8').includes('H2 退回'), '�
 writeFileSync(join(dir, 'STATE.json'), JSON.stringify({ phase: 'research', status: 'waiting_human', gate: 'H2' }))
 const ok = await decideGate({ runDir: dir, gateId: 'H2', action: 'approve' })
 check(ok.ok && ok.state.status === 'running' && ok.state.phase === 'design' && ok.state.gate === '', 'H2 通过进 design')
+check(Array.isArray(ok.state.gateHistory) && ok.state.gateHistory.length === 1 && ok.state.gateHistory[0].gate === 'H2' && ok.state.gateHistory[0].action === 'approve', 'H2 通过后 gateHistory 记录 H2 approve', JSON.stringify(ok.state.gateHistory))
 const evRoot = mkdtempSync(join(tmpdir(), 'dsh-gate-ev-'))
 const missH1 = await missingGateEvidence(evRoot, 'H1')
 check(missH1 && missH1.length === 3, 'H1 缺 3 项证据', JSON.stringify(missH1))
