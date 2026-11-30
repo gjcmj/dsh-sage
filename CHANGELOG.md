@@ -7,6 +7,14 @@
 
 （暂无）
 
+## 2.2.3
+
+**主题：口头 Gate 护栏——RUN.log 声称 gate:H1/H2/H3 但没有 gateHistory approve ⇒ blocked。**
+
+### 变更
+
+- `guardGateClaims` 检查 RUN.log 的 gate 记录与 `gateHistory`；不一致时把 run 置 `blocked`，不允许“台账校验替代确认”。
+- 测试增加口头过门 blocked / 有 approve 不误伤。
 ## 2.2.2
 
 **主题：禁止既有签字工件替代 H1/H2/H3（真实 run 跑偏修正）。**

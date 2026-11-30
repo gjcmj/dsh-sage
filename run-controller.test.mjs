@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { validateStageResult, completeStage, guardPhaseWrite, advanceAfterGate, applyStageResult, guardRunPhase } from './lib/run-controller.js'
+import { validateStageResult, completeStage, guardPhaseWrite, advanceAfterGate, applyStageResult, guardRunPhase, guardGateClaims } from './lib/run-controller.js'
 import { decideGate } from './lib/gate-action.js'
 import { mkdirSync } from 'node:fs'
 let pass = 0
@@ -46,5 +46,12 @@ const flow = await applyStageResult(run)
 check(flow.ok && flow.gate === 'H1', '全链路：clarify 完成停 H1')
 const gateOk = await decideGate({ runDir: run, gateId: 'H1', action: 'approve', note: 'ok' })
 check(gateOk.ok && gateOk.state.phase === 'research', '全链路：H1 通过进 research')
+const logDir = mkdtempSync(join(tmpdir(), 'dsh-ctl-log-'))
+writeFileSync(join(logDir, 'STATE.json'), JSON.stringify({ phase: 'clarify', status: 'running', gateHistory: [] }))
+writeFileSync(join(logDir, 'RUN.log.md'), '- gate:H1 — 台账校验替代\n')
+const g1 = await guardGateClaims(logDir)
+check(!g1.ok && JSON.parse(readFileSync(join(logDir, 'STATE.json'), 'utf8')).status === 'blocked', '口头 gate:H1 被 blocked')
+writeFileSync(join(logDir, 'STATE.json'), JSON.stringify({ phase: 'research', status: 'running', gateHistory: [{ gate: 'H1', action: 'approve' }] }))
+check((await guardGateClaims(logDir)).ok === true, '有 gateHistory approve 不误伤')
 if (process.exitCode) { console.error('✗ run-controller：失败'); process.exit(1) }
 console.log('✓ run-controller：全部通过（' + pass + ' 项）')
