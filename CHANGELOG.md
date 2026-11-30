@@ -7,6 +7,14 @@
 
 （暂无）
 
+## 2.2.2
+
+**主题：禁止既有签字工件替代 H1/H2/H3（真实 run 跑偏修正）。**
+
+### 变更
+
+- SKILL/PIPELINE/设计稿明确：已有 kickoff/AGENTS/PRD 也不能自动替代 Gate；只有显式 `--migrate-existing` 可一次性回填并写 gateHistory。
+- 记录真实 run 根因：lead 用“台账校验”跳过 H1，导致控制器未接管；该 run 已终止归档。
 ## 2.2.1
 
 **主题：controller 重启/resume 扫描 + 合成 H1 全链路测试。**

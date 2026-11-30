@@ -309,7 +309,9 @@ H2 验收：覆盖矩阵 + 证据等级 + N/A 理由 + 关键未知“有证据�
 
 - 正式命令：`/sage`；`/team` 仅兼容别名，不新增功能。
 - 旧 run 迁移：
-  - 已有 PRD 定稿 + kickoff + AGENTS + research 的项目：回填 H1/H2/H3 为 `migrated-existing`，不重新暂停；
+  - **默认不自动回填**：已有 PRD 定稿 + kickoff + AGENTS + research 也必须在新的 run 里真正停 H1/H2/H3；
+  - 只有显式 `--migrate-existing`（一次性、列证据、写 `gateHistory: migrated-existing`）才允许回填；
+  - **禁止**“台账校验替代确认”：这是 2026-11-30 真实 run 跑偏的根因；
   - PRD 草案：H3 待签；
   - 进行中旧 run：按 phase 映射，不回溯补 Gate；
   - 旧 SPEC：只读兼容，design 后新 SPEC 覆盖。

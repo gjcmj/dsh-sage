@@ -26,6 +26,7 @@
 | H3 | 方案确认 | PRD 草案、SPEC/PLAN、TRACE、挑战报告、执行方案 | PRD 定稿齐 18 维；开放问题 0；方案批准；blocker 清零；开发版 AGENTS 就位 | design / spec-review |
 
 - 通过：写入 `DECISIONS.md`（Gate ID / 时间 / 批准人 / 产物版本），`STATE.status` 回 `running`，进入下一阶段。
+- **既有签字工件不能自动替代 H1/H2/H3**：已有 kickoff/AGENTS/PRD 也必须让新 run 真正停在 Gate；只有显式 `--migrate-existing` 可一次性回填，并在 `gateHistory` 记 `migrated-existing` + 证据清单。禁止“台账校验替代确认”。
 - 退回：必须写原因与目标阶段；`STATE.status=rework`，保留既有产物，不整队重来。
 - 研究计划由 clarify 产出、H1 一并批准：`research/00-plan.md` 声明研究项（2–6 项）、方法、证据目标 A–D、时间盒、产出、计划覆盖的 PRD 维度、N/A 与理由。
 
