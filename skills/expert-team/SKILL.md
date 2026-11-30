@@ -101,7 +101,9 @@ whenToUse: 用户用 /team 发起、要求组建「专家团」，**或（自动
 严格按序推进，每阶段有**门控**：上一阶段的验收产物齐备才进入下一阶段。细节与门控条件见 `references/PIPELINE.md`。**每个阶段角色返回后，工件由该角色自己 `write` 到 `<run-dir>/`（§2 R1）；你（lead）按它返回的 `path` 读盘门控。**
 
 ```
-clarify → research → design → spec-review → implement(DAG并行) → review → test → deliver
+clarify → research → design → spec-review → 方案确认(H3) → implement(DAG并行) → review → test → deliver
+
+**人工门禁**：clarify 后 **H1**（章程/AGENTS/研究计划）、research 后 **H2**（调研评审）、方案确认 **H3**（PRD 定稿+方案）。到 Gate 必须 `STATE.status="waiting_human"` + `ask_user_question` 暂停，未通过不得进入下一阶段；H2/H3 另派只读挑刺子代理。
 ```
 
 > **首产物优先（规则 32）**：上面这条流水线是**交付顺序**，不是"开工顺序"。`run:started` 起 **10 分钟内**必须先产出一个最小可运行骨架并记 `first-runnable`，它**不等任何阶段门** —— 顺序是给交付物排的，不是给"能跑起来"排的。
@@ -109,14 +111,15 @@ clarify → research → design → spec-review → implement(DAG并行) → rev
 - **clarify**（pm）：澄清歧义 → 返回 `SPEC.md` 内容（Ultra Spec：功能目标/验收标准/业务规则/**边界与禁止项**/边界 Case/安全边界三级权限/测试计划）与 `PLAN.md` 骨架 → **pm 自己落盘**（§2 R1）。歧义必须用 `ask_user_question` 问，不要猜。**每抛出一个问题就给 `RUN.log.md` 追加一行 `ask:clarify`（一个问题一行，不要合并）。**
   - **「边界十问」必须逐条问用户，或显式标注「用户未指定 ⇒ 按禁止处理」**（这是本包头号返工源的解药，见 §7.29）：① **自反关系**（能否回复/点赞/关注/加好友/拉黑**自己**）② **归属·跨父级**（子对象必须属于同一父资源？跨帖 parentId 拒不拒）③ **终态不可变**（已删/已隐藏/已归档还能被交互吗）④ **越权**（改删他人资源 → 403 还是 404）⑤ **幂等**（重复提交会不会产生第二条/重复计数）⑥ **基数上限**（单用户对单对象最多几次）⑦ **级联与计数**（父删后子计数归零？会不会残留脏值/负数）⑧ **并发同键**（两个并发同键请求只允许一条落库？）⑨ **权限升降级**（降级/封禁/退出后既有交互是否立即失效）⑩ **可见性**（软删对象的可见边界、占位根、孤儿子回复）。
   - 每条边界必须写成「**禁止什么 → 期望拒绝（HTTP 状态 + 码 + 文案）→ 验收方式**」；**没有拒绝码的边界视为未定义**（模板见 `assets/templates/SPEC.md` 的「边界与禁止项（强制 · 沉默 ≠ 允许）」章节）。
-- **research**（researcher，涉存量代码时）：定位代码、梳理依赖、环境检查 → 产出 `RESEARCH.md` → **researcher 自己落盘**（§2 R1）。纯新项目可跳过。
-- **design**（architect）：返回 `PLAN.md` 设计段（模块边界、接口契约用 JSON Schema、数据流、风险）与 `TASKS.json` 任务拆解（含 `dependsOn`）→ **architect 自己落盘**（§2 R1）。implementer 只认这份契约。
+  - 同时产出项目文档：`tasks/00-kickoff.md`、`AGENTS.md`（方案版）、`research/00-plan.md`（研究项 2–6 个、方法、证据目标 A–D、N/A 理由）。**clarify 只建 `SPEC.md`/`PLAN.md` 骨架，不写完整 Spec**；完整 SPEC/PLAN 由 design 从 PRD 抽取。产出后**停 H1**：`STATE.status="waiting_human"` + `gate="H1"`，`ask_user_question` 让用户确认/直接改章程与 AGENTS；未确认不进 research。
+- **research**（researcher，可多子代理）：按 `research/00-plan.md` 执行研究项 → 产出 `research/00-brief.md`、各研究项、`research/99-synthesis.md`、`research/COVERAGE.md`、`RESEARCH.md` → **researcher 自己落盘**（§2 R1）。纯新项目若计划声明 N/A 可裁剪，但不得无理由跳过。产出后**停 H2**：`gate="H2"` + `ask_user_question`；同时派**只读挑刺子代理**产出 `CHALLENGE-H2.md`，作者写 `RESPONSE.md`，blocker 未清不得通过。
+- **design**（architect）：产出 `docs/PRD.md` 草案（18 维）+ 从 PRD 抽取的 `SPEC.md`（不另写一套需求）+ `PLAN.md` 设计段（模块边界、接口 JSON Schema、数据流、风险）+ `TASKS.json`（含 `dependsOn`）→ **architect 自己落盘**（§2 R1）。implementer 只认这份契约。`SPEC.md` 与 PRD 不一致视为设计失败。
 - **spec-review**（reviewer + 安全/性能补位）：写代码前对 Spec 多视角并行交叉审查 + 反向推导剔除幻觉误报。Spec 是最大杠杆。
   - **「沉默清单」是必产出（第五道验证，必须）**：现有三道验证（代码 vs 规格 / 规格 vs 自身一致性 / 契约 vs 实现）**全部默认规格是对的**，所以「规格没写 ⇒ 被当作允许 ⇒ 被实现出来」这条最贵的失效模式**没有任何一道闸门能拦**。spec-review 必须额外列出「**规格未规定、但实现或交互上可选的行为**」，逐条给出「建议裁定（允许/禁止）+ 依据 + 风险」，交 PM/用户裁定。**沉默不得作为通过理由。**（实证：评论功能因规格沉默而允许「回复自己的评论」，UI 还把「回复」画进自己的菜单，qa 350 条断言对此覆盖 0，最后由**用户走查**才发现并追加一整轮 repair。）
   - **反向推导（撤销幻觉）必须前置到派工前**：先逐条回源核实再报，撤销项与理由写进 `REVIEW.md`，**不要把未核实的疑似问题派成返工任务**；并上报**撤销率 = 撤销数 / 自报数**（实测三轮分别 87.5% / 88.9% / 90% —— 首轮 finding 约四成是幻觉，这是返工的主要噪声源）。
   - **把 reviewer 上报的撤销数写入 `TASKS.json` 的动作按 §2 由产出角色落盘**（在该 review 任务上写 `revertedFindings: <撤销数>`，或给单条 finding 标 `reverted: true` / `severity: 'reverted'`）；**lead 只负责给出该数值**。**这是接线项、不是可选项**——METRICS 的「评审效率（轮次 / 撤销率）」一节只认这两个来源，不回写就恒显示「暂无撤销登记」，P4 的噪声治理等于没有数据（与本仓「函数写出来了但没人调用」的 D7 同类病）。
   - **finding 编号必须跨轮稳定**（如 `FIND-3`，下一轮原样沿用、不要重写措辞）：`FINDING_REOPENED` 门禁按标题归一分组来识别「同一条又回来了」，**每轮换标题会让这道门禁恒不命中**（实测：某真实 run 各轮 finding 标题互不相同 ⇒ V2 命中 0 条，而 V1 命中 2 条）。
-- **方案确认门**（plan-approval gate，**必须**）：`spec-review` 通过后、进入 `implement` 前，你（lead）用**中文**把 `SPEC.md` + `PLAN.md` + `TASKS.json` 汇总成一份「执行方案」（范围/关键决策/任务清单/风险），用 `ask_user_question` 让用户确认：
+- **方案确认门（H3，必须）**：`spec-review` 通过后、进入 `implement` 前，另派只读挑刺子代理产出 `CHALLENGE-H3.md`（作者 `RESPONSE.md`，blocker 清零），你（lead）用**中文**把 `docs/PRD.md` + `SPEC.md` + `PLAN.md` + `TASKS.json` 汇总成「执行方案」（范围/关键决策/任务清单/风险/挑战结论），`STATE.status="waiting_human"` + `gate="H3"`，用 `ask_user_question` 让用户签 **PRD 定稿 + 方案批准**；通过后生成开发版 `AGENTS.md`：
   - **同时把 `pendingDecision` 交由运行时写入 `STATE.json`（`STATE.json` 的唯一写者是运行时，见 §2 R1）**（`{title, prompt, options:[{id,label}]}`，如 `执行`/`修改方案`），这样右上「专家团」浮层会同步呈现候选项供用户点选；用户在浮层/聊天任一处选择都会记入 `RUN.log` + `DECISIONS.md` 并清除 `pendingDecision`。
   - 用户选「**执行**」→ 进入 implement。
   - 用户选「**修改方案**」→ 把意见转给 pm/architect 修订 `SPEC/PLAN/TASKS`，改完**回到本确认门**再确认。
@@ -127,7 +130,7 @@ clarify → research → design → spec-review → implement(DAG并行) → rev
   - **返工循环的真实成因（实测，不是实现者不行）**：某 run 68 任务 / 32 条 repair / maxRound=8，评审每轮都在**新增** finding（20 条 → 新增 6 → 11 项 → 新增 3）且每轮撤销约 8 条幻觉 ⇒ **验收面无界 + 噪声制造返工**。解法是「边界前置到 SPEC」（§7.29）与「撤销前置到派工前」，不是加班修更多轮。
 - **test**（qa + 可选 ui验证补位）：按验收标准**自动生成用例→运行**，返回 `TEST.md` 内容与各用例通过/失败 → **`TEST.md`（见 §2）由产出角色自己落盘**：失败项自动新建 `repair-N`（kind=`verification`，依赖指向对应实现任务）→ 实现角色修复 → **重新派 qa 跑**，直到通过或 `maxTestRounds`（默认 2），到顶升级用户；测试失败不得当通过，`verify`/用例命令进 `TASKS.json`。
 - **deliver**（lead = 你）：汇总全部工件，跑一次构建/测试做最终校验；`RETRO.md` 与 `LEARNINGS.md` 的**内容由 lead 口述，由 lead 指派的一名有 `write` 的成员落盘**（`TASK.md` 的交付结论同理；`STATE.json` 只由运行时写）。
-  - **交付前硬门禁（由 qa 全跑，不得凭"看起来对"置 complete）**：若本项目提供门禁命令就**必须跑它**——**交付前的六道 `npm run gate` 由 `qa` 全跑**（无 shell 的角色不得被要求跑命令）——并把关键输出贴进 `TEST.md`；**门禁非 0 不得把 `status` 置为 `complete`**（先在 `TASK.md` 如实写明未通过项与建议，再交付）。本包（`@yangdcm/dsh-expert-team`）的门禁是 **`npm run gate`**，它包含**六道**检查：`gate:preset`（preset 字段漂移）· `gate:evidence`（**引用/锚点可机器判定**：编造锚点或不存在的文件即失败）· `gate:sync`（**三副本一致性**：改了源码但运行时未同步即失败）· `gate:bypass`（**直写棘轮**：绕过受控写入口的新增直写即失败）· `test:all`（全部测试套件；**具体数量以 `package.json` 为准，不要写死数字**）· **`gate:mutation`（变异验证：确认这些测试真的能失败）**。任一非 0 就先修再交付。
+  - **交付前硬门禁（由 qa 全跑，不得凭"看起来对"置 complete）**：若本项目提供门禁命令就**必须跑它**——**交付前的六道 `npm run gate` 由 `qa` 全跑**（无 shell 的角色不得被要求跑命令）——并把关键输出贴进 `TEST.md`；**门禁非 0 不得把 `status` 置为 `complete`**（先在 `TASK.md` 如实写明未通过项与建议，再交付）。本包（`dsh-expert-sage`）的门禁是 **`npm run gate`**，它包含**六道**检查：`gate:preset`（preset 字段漂移）· `gate:evidence`（**引用/锚点可机器判定**：编造锚点或不存在的文件即失败）· `gate:sync`（**三副本一致性**：改了源码但运行时未同步即失败）· `gate:bypass`（**直写棘轮**：绕过受控写入口的新增直写即失败）· `test:all`（全部测试套件；**具体数量以 `package.json` 为准，不要写死数字**）· **`gate:mutation`（变异验证：确认这些测试真的能失败）**。任一非 0 就先修再交付。
   - **引用纪律**：工件里的代码引用一律写 `<相对路径> · <锚点（函数名/字段名/唯一字符串）> @ <行号>`，**锚点是主证据、行号只是阅读辅助**；`gate:evidence` 就是它的机器化校验。**禁止**写「哈希未变 ⇒ 全部行号有效」这类断言（并发写入会让行号分钟级失效）。
     - **路径必须写全（带目录）**：裸文件名会被后缀匹配到 `packages/dsh-expert-team/skills/expert-team/assets/templates/` 下的同名模板上 ⇒ 引用 run 目录的 JSON 要写 `team/<runId>/TASKS.json · <锚点>` 这种全路径形态。**在文档里描述"错误写法"时也不要用可被解析的形态**（改成散文，或放进 ``` 围栏块——**成对闭合**的围栏内一律豁免；**未闭合**的围栏不豁免，属 fail-closed，防止漏写一个 ``` 就把其后所有真引用一次吞掉）。
       **⚠️ 这条规则已被违反 5~6 次**（`REPAIR-1.md` / `REPAIR-2.md`·`REVIEW-2.md` / `RUN.log.md` / `TEST-B05.md` / 本文件又两次），**全部源于同一个动作：记录/更正缺陷时把缺陷原文照抄了一遍** ⇒ 转述本身又成了可解析引用。两个硬化措施：① **转述与反例一律放进围栏块**（`RUN.log.md` 这类被逐行解析的文件例外——改用不可解析的散文，别用围栏，否则会破坏行式格式）；② **门禁暂时跑不动时（例如并发方正在改 `scripts/check-evidence.mjs`），不要在同一批里写"含被引用坏写法"的工件**——宁可把那条日志推迟到门禁能跑之后（实测踩过：追加日志与跑门禁在同一脚本里，而门禁当时报 `loadBaseline is not defined`，坏引用就这样溜进去了）。lead 本人曾连踩五次，其中一次正是"提醒别人别这么写"的那句话本身。

@@ -2401,12 +2401,13 @@ console.log('\n⑪ off 之后补丁里那个 mcp-midas 行还在（一键移除 
     check(/const backend = String\(\(body && body\.backend\) \|\| ''\)\.trim\(\)/.test(cmdSrc)
       && /applyMemoryBackend\(\{ backend/.test(cmdSrc),
       '`{backend}` 那条路径**逐字未动**（新动作不许把既有入口挤掉）', '');
-    // 路由条数棘轮：本动作刻意**复用**既有路由 ⇒ 计数必须仍是 15。
+    // 路由条数棘轮：B 引擎新增 /gate 后为 16；本动作仍复用既有路由。
+    // 原基线 15 已随 /gate 上调（routes-shared.test.mjs 同步）。
     // （`routes-shared.test.mjs` 也钉这一条；这里再钉一次是为了让"顺手新开一条路由"在**本节**就红。）
     const routeSites = (cmdSrc.match(/registerLocal\(\{/g) || []).length;
     const routeMethods = (cmdSrc.match(/^            methods: \[/gm) || []).length;
-    check(routeSites === 15 && routeMethods === 15,
-      '路由条数仍是**恰好 15**（`registerLocal(` 与 `methods: [` 各 15）—— 本动作挂在**既有**路由上，一条都没多',
+    check(routeSites === 16 && routeMethods === 16,
+      '路由条数仍是**恰好 16**（`registerLocal(` 与 `methods: [` 各 16）—— B 引擎的 /gate 是唯一新增，本动作挂在既有路由上',
       `registerLocal=${routeSites} / methods=${routeMethods}`);
   }
 

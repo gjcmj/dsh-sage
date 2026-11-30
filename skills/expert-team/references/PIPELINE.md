@@ -4,16 +4,44 @@
 
 | 阶段 | 执行者 | 输入 | 产出 | 门控（进入下一阶段的条件） |
 |---|---|---|---|---|
-| clarify | pm | TASK.md | SPEC.md（Ultra Spec）、PLAN.md 骨架、TASKS.json 初稿 | SPEC 验收标准逐条可测；安全边界三级权限写清；歧义已问或标为假设 |
-| research | researcher | SPEC、PLAN | RESEARCH.md（代码定位/依赖/环境/存量约束） | 相关文件与调用链、环境结论、存量约束已写清（纯新项目可跳过） |
-| design | architect(+dba 数据契约) | SPEC、RESEARCH、PLAN | PLAN.md「设计」段（接口 I/O 用 JSON Schema + 数据契约）、TASKS.json 细化 | **契约冻结到签名级**：字段/类型/错误语义/DML 明确且作为实现端只读基准；每任务有 owner+acceptance+dependsOn |
-| **spec-review** | reviewer + sec(+性能补位) | SPEC、PLAN | REVIEW-SPEC.md（对 Spec 的交叉审查） | Spec 缺陷已修；验证者反向推导剔除幻觉误报。**定名**：spec 审查产出 `REVIEW-SPEC.md`、代码审查产出 `REVIEW.md`（两者都归 `reviewer`，真源 `lib/artifact-ownership.js` 的 `ARTIFACT_OWNERS`） |
-| **方案确认** | lead | SPEC、PLAN、TASKS | 中文「执行方案」汇总 + `ask_user_question` | 用户已确认「执行」；未确认不改代码、不进 implement |
+| clarify | pm | TASK.md | `tasks/00-kickoff.md`、`AGENTS.md`（方案版）、`research/00-plan.md`、SPEC/PLAN/TASKS 骨架 | **H1 人签**：章程 + AGENTS + 研究计划；SPEC 验收逐条可测；歧义已问或标假设 |
+| research | researcher（可多子代理） | kickoff、research plan | `research/` 简报 + 各研究项 + `99-synthesis.md` + `RESEARCH.md` | **H2 人评审 + 独立挑刺**：计划项全覆盖；关键未知有证据或显式假设；N/A 有理由；blocker 清零 |
+| design | architect(+dba) | SPEC、RESEARCH、H2 已过 | `docs/PRD.md` 草案（18 维）+ 由 PRD 抽取的 `SPEC.md` + `PLAN.md` 设计段 + TASKS.json | PRD 草案齐 18 维；SPEC 从 PRD 抽取（不另写一套）；契约冻结到签名级；每任务 owner+acceptance+dependsOn |
+| **spec-review** | reviewer + sec(+性能补位) | PRD、SPEC、PLAN | REVIEW-SPEC.md（对 PRD/SPEC 的交叉审查） | PRD 维度/亮点/失败定义/指标可检验；SPEC 与 PRD 一致；TRACE 矩阵；验证者反向推导剔除幻觉 |
+| **方案确认（H3）** | lead + 人 | PRD、SPEC、PLAN、TASKS、挑战报告 | 中文「执行方案」+ `ask_user_question` + `decisions.md` 签字；生成开发版 AGENTS | **H3 人签**：PRD 定稿 + 方案批准 + 挑战 blocker 清零；未签不得 implement |
 | implement | backend/frontend(+ui/dba 按需)，**按 DAG 并行** | PLAN 契约、TASKS.json、UI.md | 工作区代码改动、TASKS.json 状态更新 | 每任务 `verify` 命令通过 + `changedPaths` 落在 `inScope` 内 + acceptance 证据齐；无未解决 blocker/choices |
 | review | reviewer | SPEC、PLAN、代码 diff、最新 attempt | REVIEW.md + TASKS.json verdict | `verdict=pass` 才 `completed`；`needs_revision/reject` 必须 `failed` 且带 ≥1 finding；lead 自动开 `repair-N` + `review-N+1` |
 | test | qa(+ui验证补位) | 代码 + 验收标准 | TEST.md（含证据） | **TDD 自愈闭环**：qa 先自动生成用例→运行；失败项自动新建 `repair-N`（kind=`verification`，依赖指向对应实现）→ 实现角色修复 → 重跑，直到通过或 `maxTestRounds`（默认 2），到顶升级用户；测试失败不得当通过 |
 | deliver | lead | 全部工件 + 代码 | TASK.md 交付结论、STATE.json=complete、RETRO.md、LEARNINGS 追加 | 最终校验通过 + 无未关 blocker；到 `maxReviewRounds` 仍非 pass 的项已升级 |
 
+
+## 三段人工门禁（H1/H2/H3，必须暂停）
+
+单流水线的合法暂停点只有三个；`STATE.json` 写入 `status:"waiting_human"` + `gate` 后，lead 必须 `ask_user_question` 等真人回答，**不得自动继续**。
+
+| Gate | 位置 | 人看什么 | 通过条件 | 退回目标 |
+|---|---|---|---|---|
+| H1 | clarify 结束 | 章程、AGENTS 方案版、研究计划、范围/验收草案 | 章程要素齐；研究计划（问题/方法/证据目标/N-A 理由）；可编辑后通过 | clarify |
+| H2 | research 结束 | 简报 + 各研究项 + 综合 + 覆盖矩阵 + 挑战报告 | 计划项全覆盖或显式假设；关键未知有证据；blocker 清零 | research |
+| H3 | 方案确认 | PRD 草案、SPEC/PLAN、TRACE、挑战报告、执行方案 | PRD 定稿齐 18 维；开放问题 0；方案批准；blocker 清零；开发版 AGENTS 就位 | design / spec-review |
+
+- 通过：写入 `DECISIONS.md`（Gate ID / 时间 / 批准人 / 产物版本），`STATE.status` 回 `running`，进入下一阶段。
+- 退回：必须写原因与目标阶段；`STATE.status=rework`，保留既有产物，不整队重来。
+- 研究计划由 clarify 产出、H1 一并批准：`research/00-plan.md` 声明研究项（2–6 项）、方法、证据目标 A–D、时间盒、产出、计划覆盖的 PRD 维度、N/A 与理由。
+
+## 独立挑刺（只读子智能体）
+
+- H2/H3 **强制**：单独派一个只读子代理（不能是当前作者），按固定 rubric 审查；产出 `CHALLENGE-<gate>.md`，作者必须 `RESPONSE.md` 回应。
+- 严重度：blocker / major / minor；blocker 未解决 ⇒ Gate 不得通过；major 可带风险通过但必须写进 `DECISIONS.md`。
+- H1 可选（高风险项目开）；review 阶段按风险开独立挑战，默认由现有 reviewer/qa 覆盖。
+- 证据引用必须指向具体产物/行；禁止“我觉得”；反向推导剔除误报（沿用 spec-review 的撤销率纪律）。
+
+## 产物单一真源
+
+- 产品文档：`tasks/00-kickoff.md`、`AGENTS.md`、`research/`、`docs/PRD.md`、`decisions.md`；
+- 执行文档：`SPEC.md`（**从 PRD 抽取**，不得另写一套需求）、`PLAN.md`、`TASKS.json`、`REVIEW*.md`、`TEST.md`、`SUMMARY.md`；
+- 挑战文档：`CHALLENGE-H2/H3.md` + `RESPONSE.md`；
+- `STATE.json` 只由运行时/lead 按协议更新；角色不得改别人的工件。
 ## 门控判定原则
 
 - **clarify**：任何会让开发/验收产生歧义的点，pm 必须 `ask_user_question`；拿不准就不进入 design。

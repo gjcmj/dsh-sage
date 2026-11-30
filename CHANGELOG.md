@@ -7,6 +7,18 @@
 
 （暂无）
 
+## 2.0.0
+
+**主题：B 引擎 P1——Gate 状态机、证据/挑战校验、`/sage` 入口。**
+
+### 变更
+
+- 新增 `lib/stage-gates.js`：H1/H2/H3 唯一规则源（阶段位置、缺项、退回目标、H3 前禁止 implement）。
+- 新增 `lib/gate-action.js`：通过/退回原子更新 STATE + `gateHistory` + DECISIONS，走受控写入入口。
+- 新增 `lib/gate-evidence.js`：H1/H2/H3 证据 + H2/H3 挑战报告；缺项返回 missing。
+- 新增 `POST /gate` 路由；`/sage` 为正式命令，`/team` 为隐藏兼容别名。
+- 移植更新后的 expert-team SKILL/PIPELINE：clarify 只建 SPEC/PLAN 骨架，H1/H2/H3 暂停，H2/H3 强制挑刺。
+- 测试：`stage-gates`（17 项）+ `gate-action`（9 项）；测试文件 90 → 92。
 ## 1.7.0
 
 **主题：成本与循环治理 —— 少绕步、少重放、早压缩**。
