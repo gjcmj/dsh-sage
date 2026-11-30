@@ -4355,12 +4355,13 @@ window.__ModuleLoader__.load({
         setPreviewText(dirText)
       }
       var artFor = function (id) {
-        var m = { kickoff: ['kickoff', 'agents'], discovery: ['research'], prd: ['prd', 'decisions'], prototype: ['prototype'], 'tech-plan': ['techPlan'], dev: [] }
+        var m = { clarify: ['kickoff', 'agents'], research: ['research'], design: ['prd', 'prototype', 'techPlan'], 'spec-review': [], '方案确认': ['decisions'], implement: [], review: [], test: [], deliver: [] }
         return (m[id] || []).map(function (k) { return artBy[k] }).filter(Boolean)
       }
       var statusWord = function (ph) {
         if (ph.skipped) return t('未启用', 'off')
         if (ph.done) return t('完成', 'done')
+        if (ph.current) return t('当前', 'current')
         return t('待办', 'pending')
       }
       function devBody() {
@@ -4396,8 +4397,8 @@ window.__ModuleLoader__.load({
         var missing = (ph.missing || []).filter(function (x) { return !/^(未启用|设置|PRD 定稿后启动)/.test(x) })
         if (missing.length) kids.push(h('div', { className: 'exp-pjmiss' }, esc(t('还缺：', 'missing: ') + missing.join('；')))
         )
-        if (ph.id === 'prd') kids.push(gateBlock)
-        if (ph.id === 'dev') kids.push(devBody())
+        if (ph.gate) kids.push(h('div', { className: 'exp-pjmiss' }, esc((ph.gateState === 'passed' ? '✓ ' : ph.gateState === 'waiting' ? '⏸ ' : '○ ') + ph.gate + ' · ' + (ph.gateState === 'passed' ? t('已通过', 'passed') : ph.gateState === 'waiting' ? t('等待你确认', 'waiting for you') : t('未开始', 'not started')))))
+        if (ph.id === 'implement') kids.push(devBody())
         return h('div', { className: 'exp-pjbody' }, kids)
       }
       function rowOf(ph, idx) {
@@ -4437,15 +4438,11 @@ window.__ModuleLoader__.load({
         )
       }
       var foot = t('证据 ' + String((p.counts && p.counts.researchFiles) || 0) + ' 篇调研 · 决策记录 ' + (artBy.decisions && artBy.decisions.exists ? '1' : '0'), 'evidence ' + String((p.counts && p.counts.researchFiles) || 0) + ' · decisions ' + (artBy.decisions && artBy.decisions.exists ? '1' : '0'))
-      var artifactRow = h('div', { className: 'exp-pjarts' }, (p.artifacts || []).map(function (a) {
-        return h('button', { key: 'ar-' + a.key, className: 'exp-pjart' + (a.exists ? '' : ' miss'), onClick: function () { openArtifact(a) } }, esc(a.label + (a.count ? ' ' + a.count : '')))
-      }))
       return h('div', { className: 'exp-projstrip', role: 'status' },
         h('div', { className: 'exp-projstrip-h' },
           h('b', null, esc(t('项目流程', 'project flow') + ' · ' + (p.stageLabel || p.stage || ''))),
           h('span', { className: badgeCls }, esc(badge))),
         h('div', { className: 'exp-pjrows' }, phases.map(function (ph, i) { return rowOf(ph, i) }).filter(Boolean)),
-        artifactRow,
         previewBox,
         h('div', { className: 'exp-pjfoot' }, esc(foot))
       )
