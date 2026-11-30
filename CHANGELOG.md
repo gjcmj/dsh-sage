@@ -7,6 +7,14 @@
 
 （暂无）
 
+## 1.15.1
+
+**主题：对话内 Sage 与侧栏 Sage 统一为 9 阶段视图；clarify 不再写完整 SPEC。**
+
+### 变更
+
+- 全屏画布（对话内 Sage）与右侧栏 Sage 统一只渲染 9 阶段 ProjectStrip + 待拍板卡片；旧 run 详情不再只出现在其中一个入口。
+- clarify 只建 `SPEC.md`/`PLAN.md` 骨架；完整 SPEC/PLAN 由 design 从 PRD 抽取（修掉“clarify 落盘完整 SPEC”的旧行为）。
 ## 1.15.0
 
 **主题：命令改为 `/sage`；Sage tab 内恢复待拍板卡片。**
