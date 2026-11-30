@@ -7,6 +7,17 @@
 
 （暂无）
 
+## 2.2.0
+
+**主题：服务器驱动 controller 接线——STAGE-RESULT、watcher、phase 回滚。**
+
+### 变更
+
+- `run-controller` 新增文件型 `applyStageResult` 与 `guardRunPhase`；控制器周期扫描本进程创建的 run（2s）。
+- 阶段完成必须写 `STAGE-RESULT.json`；controller 校验后置 `waiting_human/Gate` 或推进；同一 `at` 幂等。
+- 非 controller 改写 `phase` ⇒ 回滚到 `controllerPhase` + `blocked`。
+- 初始 STATE 增加 `controllerPhase`；Gate 通过同步 `controllerPhase`。
+- SKILL 增加 STAGE-RESULT 强制规则。
 ## 2.1.0
 
 **主题：P2 服务器驱动控制器规则（phase 写入守卫）。**

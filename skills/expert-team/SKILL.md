@@ -104,6 +104,8 @@ whenToUse: 用户用 /team 发起、要求组建「专家团」，**或（自动
 clarify → research → design → spec-review → 方案确认(H3) → implement(DAG并行) → review → test → deliver
 
 **人工门禁**：clarify 后 **H1**（章程/AGENTS/研究计划）、research 后 **H2**（调研评审）、方案确认 **H3**（PRD 定稿+方案）。到 Gate 必须 `STATE.status="waiting_human"` + `ask_user_question` 暂停，未通过不得进入下一阶段；H2/H3 另派只读挑刺子代理。
+
+**服务器驱动**：每个阶段结束时，该阶段 owner **必须**写 `<run-dir>/STAGE-RESULT.json`：`{"phase":"<phase>","done":true,"artifacts":["..."],"at":"..."}`。插件内的 run controller 只认这个文件：校验后置 `waiting_human` 或推进；不写它 = 阶段没完成，lead 不得自行写 `STATE.phase`。
 ```
 
 > **首产物优先（规则 32）**：上面这条流水线是**交付顺序**，不是"开工顺序"。`run:started` 起 **10 分钟内**必须先产出一个最小可运行骨架并记 `first-runnable`，它**不等任何阶段门** —— 顺序是给交付物排的，不是给"能跑起来"排的。
