@@ -460,6 +460,9 @@ window.__ModuleLoader__.load({
       '.exp-projstrip-ready{display:flex;flex-wrap:wrap;gap:10px;margin-top:5px;font-size:11px;color:#6b7c8f}' +
       '.exp-pjart{font-size:10.5px;padding:1px 7px;border-radius:6px;border:1px solid #d7dde6;background:#fbfcfe;color:#4a5a6b;white-space:nowrap}' +
       '.exp-pjart.miss{border-color:#e0c4c4;background:#fdf3f3;color:#9a4a4a}' +
+      '.exp-pjart.off{border-color:#dfe5ec;color:#9aa6b4;background:#f7f9fb}' +
+      '.exp-pjgate2{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}' +
+      '.exp-pjreq{font-size:10px;color:#6b7c8f;background:#f4f7fa;border:1px solid #e3e9f0;border-radius:999px;padding:1px 6px}' +
       '.exp-pjrows{display:flex;flex-direction:column;gap:2px;margin-top:6px}' +
       '.exp-pjrow{border-radius:8px;border:1px solid transparent}' +
       '.exp-pjrow.open{background:#f6f9fd;border-color:#d7e0ea}' +
@@ -4391,13 +4394,23 @@ window.__ModuleLoader__.load({
         var artsHere = artFor(ph.id)
         if (artsHere.length) {
           kids.push(h('div', { className: 'exp-pjarts' }, artsHere.map(function (a) {
-            return h('button', { key: 'pa-' + a.key, className: 'exp-pjart' + (a.exists ? '' : ' miss'), onClick: function () { openArtifact(a) }, title: a.path || '' }, esc(a.label + (a.exists ? '' : t('（缺）', ' (missing)'))))
+            var off = !a.exists && (a.key === 'prototype' || a.key === 'techPlan')
+            var label = a.label + (a.exists ? '' : (off ? t('（未启用）', ' (off)') : t('（缺）', ' (missing)')))
+            return h('button', { key: 'pa-' + a.key, className: 'exp-pjart' + (a.exists ? '' : ' miss') + (off ? ' off' : ''), onClick: function () { openArtifact(a) }, title: a.path || '' }, esc(label))
           })))
         }
         var missing = (ph.missing || []).filter(function (x) { return !/^(未启用|设置|PRD 定稿后启动)/.test(x) })
         if (missing.length) kids.push(h('div', { className: 'exp-pjmiss' }, esc(t('还缺：', 'missing: ') + missing.join('；')))
         )
-        if (ph.gate) kids.push(h('div', { className: 'exp-pjmiss' }, esc((ph.gateState === 'passed' ? '✓ ' : ph.gateState === 'waiting' ? '⏸ ' : '○ ') + ph.gate + ' · ' + (ph.gateState === 'passed' ? t('已通过', 'passed') : ph.gateState === 'waiting' ? t('等待你确认', 'waiting for you') : t('未开始', 'not started')))))
+        if (ph.gate) {
+          var req = { H1: ['章程', 'AGENTS', '研究计划'], H2: ['调研简报', '综合', '覆盖矩阵', '挑战报告'], H3: ['PRD 定稿', '技术方案', 'TRACE', '开发版 AGENTS', '挑战报告'] }[ph.gate] || []
+          var gateText = (ph.gateState === 'passed' ? '✓ ' : ph.gateState === 'waiting' ? '⏸ ' : '○ ') + ph.gate + ' · ' + (ph.gateState === 'passed' ? t('已通过', 'passed') : ph.gateState === 'waiting' ? t('等待你确认', 'waiting for you') : t('未开始', 'not started'))
+          kids.push(h('div', { className: 'exp-pjmiss' }, esc(gateText)))
+          if (req.length) {
+            var reqNodes = req.map(function (x) { return h('span', { key: 'rg-' + x, className: 'exp-pjreq' }, esc('• ' + x)) })
+            kids.push(h('div', { className: 'exp-pjgate2' }, reqNodes))
+          }
+        }
         if (ph.id === 'implement') kids.push(devBody())
         return h('div', { className: 'exp-pjbody' }, kids)
       }
