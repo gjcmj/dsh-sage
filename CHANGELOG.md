@@ -7,6 +7,15 @@
 
 （暂无）
 
+## 2.2.4
+
+**主题：阶段边界——clarify 禁止问技术方案（真实 run 跑偏修正）。**
+
+### 变更
+
+- clarify 不再允许问技术栈/框架/DB/鉴权/部署/交付脚本；这些属于 design/技术方案，发现前移立即停并移到 design。
+- 设计稿新增 2.7「阶段内容边界」；SKILL/PIPELINE 同步。
+- 记录根因：clean run 在 clarify 问 5 个技术选型问题，违反阶段边界；该 run 已终止归档。
 ## 2.2.3
 
 **主题：口头 Gate 护栏——RUN.log 声称 gate:H1/H2/H3 但没有 gateHistory approve ⇒ blocked。**
