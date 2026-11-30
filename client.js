@@ -3753,6 +3753,7 @@ window.__ModuleLoader__.load({
         // 项目链完整条在**两种形态**都显示：侧栏（点紧凑条打开）与全屏画布。
         // 之前只在画布显示 ⇒ 用户点紧凑条只看到「还没有 run」，看不到 PRD 徽标/就绪/产物。
         h(ProjectStrip, { sessionId: sessionId }),
+        inline && data && data.pendingDecision && data.pendingDecision.options && data.pendingDecision.options.length ? h('div', { className: 'exp-inline-decision' }, h(DecisionCard, { decision: data.pendingDecision, onChoose: function (id, label) { decide({ choice: label || id }) } })) : null,
         inline ? null : h('div', { className: 'exp-body' },
           errV && !/还没有专家团 run/.test(errV) ? h('div', { className: 'exp-err' }, esc(errV)) : null,
           selNode,

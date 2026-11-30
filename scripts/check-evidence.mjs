@@ -193,7 +193,7 @@ function pkgFileIndex() {
       return;
     }
     for (const e of entries) {
-      if (e.name === 'node_modules' || e.name === '.git') continue;
+      if (e.name === 'node_modules' || e.name === '.git' || e.name === '.test-projects' || e.name === '.tools') continue;
       const p = join(dir, e.name);
       if (e.isDirectory()) walk(p, depth + 1);
       else if (FILE_EXT.test(e.name)) {
