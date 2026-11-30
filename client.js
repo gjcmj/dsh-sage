@@ -486,6 +486,8 @@ window.__ModuleLoader__.load({
       '.exp-pjgate-i.bad{color:#9a4a4a}' +
       '.exp-pjnote{font-size:10.5px;color:#6b7c8f}' +
       '.exp-pjcta{display:flex;align-items:center;gap:8px;font-size:11px;color:#33475b}' +
+      '.exp-pjcta-stack{display:flex;flex-direction:column;align-items:stretch;gap:5px}' +
+      '.exp-pjcta-stack .exp-pjbtn{align-self:flex-start;margin-left:0;white-space:nowrap}' +
       '.exp-pjbtn{margin-left:auto;font-size:10.5px;padding:2px 8px;border-radius:6px;border:1px solid #c9d5e3;background:#fbfcfe;color:#33475b;cursor:pointer}' +
       '.exp-pjpreview{margin-top:8px;border:1px solid #d7dde6;border-radius:8px;background:#fbfcfe;padding:6px}' +
       '.exp-pjpreview-h{display:flex;align-items:center;gap:8px;font-size:11px}' +
@@ -4375,14 +4377,14 @@ window.__ModuleLoader__.load({
         var runs = (p.counts && p.counts.teamRuns) || 0
         if (runs > 0) return h('div', { className: 'exp-pjnote' }, esc(t('团队已启动：' + String(runs) + ' 个 run。', 'team started: ' + String(runs) + ' run(s).')))
         if (!prd.finalOk) {
-          return h('div', { className: 'exp-pjcta' },
+          return h('div', { className: 'exp-pjcta exp-pjcta-stack' },
             h('div', null, esc(t('先定稿 PRD 才能启动开发', 'finalize the PRD before development'))),
             h('button', { className: 'exp-pjbtn', onClick: function () { setOpenPhase('prd') } }, esc(t('去看还差什么', 'see what is missing'))))
         }
         var prdPath = (artBy.prd && artBy.prd.path) || 'docs/PRD.md'
         var prdVer = prd.version ? ' v' + String(prd.version) : ''
         var teamCmd = '/team 按 ' + prdPath + prdVer + ' 实现 MVP'
-        return h('div', { className: 'exp-pjcta' },
+        return h('div', { className: 'exp-pjcta exp-pjcta-stack' },
           h('div', null, esc(t('还没有团队 run。启动一次后，成员、任务和产物会出现在这里。', 'no team run yet; start one to see members, tasks and artifacts here.'))),
           h('code', { className: 'exp-pjcmd' }, esc(teamCmd)),
           h('button', { className: 'exp-pjbtn', 'aria-live': 'polite', onClick: function () {
