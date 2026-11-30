@@ -7,6 +7,15 @@
 
 （暂无）
 
+## 2.3.1
+
+**主题：H1 证据强制包含 CLARIFY-QUESTIONS + AUDIT-clarify；controller 缺审计即 blocked。**
+
+### 变更
+
+- `stage-gates` H1 增加 `clarifyQuestions` / `clarifyAudit`；`gate-evidence` 支持在 run 目录或工作区检查。
+- `applyStageResult` 在进入 waiting_human 前校验 Gate 证据；缺澄清问题/审计/章程等 ⇒ `blocked`，不再放行。
+- 记录真实 run 根因：lead 自记 `decision:user`、未真实等待，且无审计文件；该 run 已终止。
 ## 2.3.0
 
 **主题：每阶段独立只读 stage-auditor（流程挑刺，不只 H2/H3）。**
