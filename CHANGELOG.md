@@ -7,6 +7,14 @@
 
 （暂无）
 
+## 2.2.1
+
+**主题：controller 重启/resume 扫描 + 合成 H1 全链路测试。**
+
+### 变更
+
+- 启动时从 `runs-index.json` 恢复 running/waiting_human/rework/blocked 的 run 到 controller 扫描表。
+- `run-controller.test` 增加合成全链路：clarify → STAGE-RESULT → H1 → approve → research。
 ## 2.2.0
 
 **主题：服务器驱动 controller 接线——STAGE-RESULT、watcher、phase 回滚。**

@@ -3,6 +3,8 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { validateStageResult, completeStage, guardPhaseWrite, advanceAfterGate, applyStageResult, guardRunPhase } from './lib/run-controller.js'
+import { decideGate } from './lib/gate-action.js'
+import { mkdirSync } from 'node:fs'
 let pass = 0
 function check(c, m) { if (!c) { console.error('  ✗ ' + m); process.exitCode = 1 } else pass++ }
 
@@ -29,5 +31,20 @@ check(s1.status === 'waiting_human' && s1.gate === 'H1' && s1.stageResultApplied
 writeFileSync(join(dir, 'STATE.json'), JSON.stringify({ phase: 'research', controllerPhase: 'clarify', status: 'running' }))
 const g = await guardRunPhase(dir)
 check(!g.ok && JSON.parse(readFileSync(join(dir, 'STATE.json'), 'utf8')).phase === 'clarify', '非 controller phase 被回滚')
+// 全链路（合成）：clarify → STAGE-RESULT → H1 → approve → research
+const root = mkdtempSync(join(tmpdir(), 'dsh-ctl-flow-'))
+mkdirSync(join(root, 'tasks'), { recursive: true })
+mkdirSync(join(root, 'research'), { recursive: true })
+writeFileSync(join(root, 'tasks', '00-kickoff.md'), 'x')
+writeFileSync(join(root, 'AGENTS.md'), 'x')
+writeFileSync(join(root, 'research', '00-plan.md'), 'x')
+const run = join(root, 'team', 'r')
+mkdirSync(run, { recursive: true })
+writeFileSync(join(run, 'STATE.json'), JSON.stringify({ phase: 'clarify', controllerPhase: 'clarify', status: 'running' }))
+writeFileSync(join(run, 'STAGE-RESULT.json'), JSON.stringify({ phase: 'clarify', done: true, artifacts: ['tasks/00-kickoff.md'], at: 't2' }))
+const flow = await applyStageResult(run)
+check(flow.ok && flow.gate === 'H1', '全链路：clarify 完成停 H1')
+const gateOk = await decideGate({ runDir: run, gateId: 'H1', action: 'approve', note: 'ok' })
+check(gateOk.ok && gateOk.state.phase === 'research', '全链路：H1 通过进 research')
 if (process.exitCode) { console.error('✗ run-controller：失败'); process.exit(1) }
 console.log('✓ run-controller：全部通过（' + pass + ' 项）')
