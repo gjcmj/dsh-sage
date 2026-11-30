@@ -64,6 +64,17 @@ team 已经证明了自己是一个可靠的“执行引擎”：角色、DAG、
 - 设计/实现过程中发现与已确认方案冲突、范围膨胀、测试证明假设错误 ⇒ **先停**，说明证据和选项；
 - 不把“已经写了一半”当作继续的理由；返工成本由停下这一刻承担，而不是拖到用户发现。
 
+### 2.6 发现问题必须改计划，不许带坑继续
+
+- 任何实现/验证中发现新坑（接口不成立、假设被推翻、成本失控、会返工），**先停**，给出：
+  1. 问题陈述 + 证据；
+  2. **推荐方案**（不是只报问题）；
+  3. 备选方案与影响；
+  4. 对已确认范围/分阶段计划/文档的具体改动。
+- 用户确认后，**先同步设计文档与阶段计划，再继续实现**；不得“先按原计划写下去，等以后补”。
+- 发现坑而不改计划，等于把返工成本推迟到用户发现那一刻，视为严重流程违规。
+- 这条与 2.5 同级：**跑偏即停，发现问题即给方案并改文档**。
+
 ## 3. 保留 team 的优点（明确不可隐藏）
 
 | 能力 | 处理 |
@@ -224,6 +235,50 @@ AGENTS.md              ← 方案版（H1）/开发版（H3 后）
 - H3 未通过时，任何进入 implement 的请求都被拒绝。
 - 所有 Gate 动作写 `decisions.md` + `gateHistory`，失败返回 missing 清单。
 
+### 6.1 服务器驱动：phase 只能由 run controller 写
+
+P2 采用服务器驱动，不再靠 lead/skill 自觉推进。
+
+```
+lead/角色：执行阶段、产出工件、写 STAGE-RESULT.json（阶段结果 + 产物清单）
+run controller（插件进程内）：唯一允许写 STATE.phase 的一方
+  · 读 STAGE-RESULT.json + 校验工件 → 置 waiting_human / gate
+  · 只接受 /gate 通过后推进到下一阶段
+  · 发现 phase 被非 controller 改写 → 回滚 + blocked + 记录
+```
+
+#### 阶段完成信号
+
+- 每阶段结束，由该阶段 owner 在 run 目录写 `STAGE-RESULT.json`：
+  ```json
+  { "phase": "clarify", "done": true, "artifacts": ["tasks/00-kickoff.md", "AGENTS.md"], "at": "..." }
+  ```
+- controller 校验：
+  - phase 必须等于当前阶段；
+  - done=true；
+  - artifacts 必须存在且属于该阶段；
+  - 缺证据/挑战 ⇒ 不进入 waiting_human，置 blocked 并说明。
+- controller 写 `STATE.status=waiting_human`、`gate=H*`、`gateHistory` 不变；lead 不得写 phase。
+
+#### 推进与拒绝
+
+- `/gate approve` 只对 `waiting_human` 与正确 gateId 生效；通过后 controller 写下一阶段；
+- `/gate reject` 回到 rejectTo；
+- H3 未通过时，controller 拒绝任何 phase=implement 的写入；
+- 任何未经 controller 的 phase 变化 ⇒ 回滚到上一个合法阶段 + `status=blocked` + `BLOCKED.md`。
+
+#### 实现位置
+
+- `lib/run-controller.js`：纯函数校验 + 周期扫描（`ctx.effect` 内，2s）；
+- `lib/gate-action.js`：只做 gate 决策，不直接写 phase（由 controller 调用）；
+- `STAGE-RESULT.json` schema 与校验测试。
+
+#### 风险
+
+- 文件扫描有竞态：以 STAGE-RESULT 的 `at` 与 controller 序号做幂等；
+- lead 仍可能用 bash 绕过写 phase：controller 检测并回滚，记录违规；
+- 不能做到绝对防绕过，但能保证**合法路径必须过 Gate**，违规路径被记录/阻断。
+
 ### 证据与挑战校验
 
 - H1：`tasks/00-kickoff.md`、`AGENTS.md`、`research/00-plan.md`
@@ -276,10 +331,12 @@ H2 验收：覆盖矩阵 + 证据等级 + N/A 理由 + 关键未知“有证据�
 - STATE gate 字段、转移函数、gateHistory、/gate 校验；
 - 单测：H1/H2/H3 转移、证据/挑战缺失、H3 前拒绝 implement。
 
-### P2：clarify/research 契约
+### P2：服务器驱动控制器 + clarify/research 契约
+- `run-controller` 成为唯一 phase 写者；`STAGE-RESULT.json` schema；
+- 非 controller 的 phase 写入被回滚 + blocked；
 - clarify 只产 kickoff/AGENTS/research plan + 骨架；
 - research 计划驱动 + 覆盖矩阵；
-- H1/H2 真实 run 暂停测试。
+- H1/H2 真实 run 暂停测试（合成项目，自动化点 Gate）。
 
 ### P3：design/spec-review/H3
 - PRD 草案 + 从 PRD 抽 SPEC + PLAN；

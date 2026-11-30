@@ -7,6 +7,19 @@
 
 （暂无）
 
+## 2.1.0
+
+**主题：P2 服务器驱动控制器规则（phase 写入守卫）。**
+
+### 变更
+
+- 新增 `lib/run-controller.js`：`STAGE-RESULT` 校验、阶段完成→Gate/推进决策、`guardPhaseWrite`（无 Gate 通过拒绝推进，H3 前拒绝 implement）。
+- 新增 `run-controller.test.mjs`（13 项）；测试 92 → 93。
+- 设计文档补充 2.6「发现问题必须改计划」与 6.1「服务器驱动：phase 只能由 controller 写」。
+
+### 说明
+
+- 本轮先落纯规则与测试；watcher/route 接线与真实 run 回归在 P2 后续提交。
 ## 2.0.0
 
 **主题：B 引擎 P1——Gate 状态机、证据/挑战校验、`/sage` 入口。**
