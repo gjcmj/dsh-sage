@@ -4406,6 +4406,7 @@ window.__ModuleLoader__.load({
         var cls = 'exp-pjrow' + (isOpen ? ' open' : '') + (ph.done ? ' done' : '') + (isNext ? ' next' : '')
         var summary = ''
         if (ph.id === 'discovery') summary = t('调研 ' + String((p.counts && p.counts.researchFiles) || 0) + ' 篇', 'research ' + String((p.counts && p.counts.researchFiles) || 0))
+        if (ph.gate) summary = t((ph.gateState === 'waiting' ? '⏸ ' : ph.gateState === 'passed' ? '✓ ' : '') + ph.gate + ' ' + t('门禁', 'gate'), (ph.gateState === 'waiting' ? '⏸ ' : ph.gateState === 'passed' ? '✓ ' : '') + ph.gate + ' gate')
         if (ph.id === 'prd' && prd.status && prd.status !== 'unknown') {
           summary = t('门禁 ' + gatePass + '/' + gate.length, 'gate ' + gatePass + '/' + gate.length)
             + ' · ' + t('草案 ' + (prd.draftOk ? '✓' : '–') + ' 定稿 ' + (prd.finalOk ? '✓' : '–'), 'draft ' + (prd.draftOk ? '✓' : '–') + ' final ' + (prd.finalOk ? '✓' : '–'))
@@ -4421,7 +4422,7 @@ window.__ModuleLoader__.load({
           h('span', { className: 'exp-pjnode ' + stCls }, esc(String(idx + 1))),
           head, isOpen ? bodyOf(ph) : null)
       }
-      var phases = p.phases || []
+      var phases = (p.pipeline && p.pipeline.stages) || p.phases || []
       var optionalRow = null
       var badge = prd.finalOk ? t('PRD 定稿', 'PRD final') : (prd.status === 'draft' ? t('PRD 草案', 'PRD draft') : t('PRD 未开始', 'PRD none'))
       var badgeCls = 'exp-pjbadge' + (prd.finalOk ? ' final' : (prd.status === 'draft' ? ' draft' : ''))
@@ -4436,11 +4437,15 @@ window.__ModuleLoader__.load({
         )
       }
       var foot = t('证据 ' + String((p.counts && p.counts.researchFiles) || 0) + ' 篇调研 · 决策记录 ' + (artBy.decisions && artBy.decisions.exists ? '1' : '0'), 'evidence ' + String((p.counts && p.counts.researchFiles) || 0) + ' · decisions ' + (artBy.decisions && artBy.decisions.exists ? '1' : '0'))
+      var artifactRow = h('div', { className: 'exp-pjarts' }, (p.artifacts || []).map(function (a) {
+        return h('button', { key: 'ar-' + a.key, className: 'exp-pjart' + (a.exists ? '' : ' miss'), onClick: function () { openArtifact(a) } }, esc(a.label + (a.count ? ' ' + a.count : '')))
+      }))
       return h('div', { className: 'exp-projstrip', role: 'status' },
         h('div', { className: 'exp-projstrip-h' },
           h('b', null, esc(t('项目流程', 'project flow') + ' · ' + (p.stageLabel || p.stage || ''))),
           h('span', { className: badgeCls }, esc(badge))),
         h('div', { className: 'exp-pjrows' }, phases.map(function (ph, i) { return rowOf(ph, i) }).filter(Boolean)),
+        artifactRow,
         previewBox,
         h('div', { className: 'exp-pjfoot' }, esc(foot))
       )
@@ -4462,14 +4467,15 @@ window.__ModuleLoader__.load({
       var nextText = prd.finalOk
         ? (runs > 0 ? t(String(runs) + ' 个 run', String(runs) + ' runs') : t('下一步：启动开发', 'next: start development'))
         : t('下一步：定稿 PRD', 'next: finalize PRD')
-      var phases = st.phases || []
-      var nid = (phases.filter(function (x) { return !x.done && !x.skipped })[0] || {}).id
+      var phases = (st.pipeline && st.pipeline.stages) || st.phases || []
+      var nid = (st.pipeline && st.pipeline.current) || (phases.filter(function (x) { return !x.done && !x.skipped })[0] || {}).id
       var flow = []
       phases.forEach(function (ph, i) {
         if (i) flow.push(h('span', { key: 'ar' + i, className: 'exp-pjmini-arrow' }, '→'))
+        var wait = st.pipeline && st.pipeline.waitingGate && ph.gate === st.pipeline.waitingGate
         var cls = 'exp-pjmini ' + (ph.skipped ? 'skip' : ph.done ? 'done' : (ph.id === nid ? 'next' : 'todo'))
-        var mark = ph.skipped ? '–' : ph.done ? '✓' : (ph.id === nid ? '◉' : '○')
-        var short = ph.id === 'kickoff' ? t('立项', 'kickoff') : ph.id === 'discovery' ? t('发现', 'discover') : ph.id === 'prd' ? 'PRD' : ph.id === 'prototype' ? t('原型', 'proto') : ph.id === 'tech-plan' ? t('方案', 'plan') : t('开发', 'dev')
+        var mark = wait ? '⏸' : ph.skipped ? '–' : ph.done ? '✓' : (ph.id === nid ? '◉' : '○')
+        var short = ph.id === 'clarify' ? t('澄清', 'clarify') : ph.id === 'research' ? t('调研', 'research') : ph.id === 'design' ? t('设计', 'design') : ph.id === 'spec-review' ? t('评审', 'review') : ph.id === '方案确认' ? t('方案', 'approve') : ph.id === 'implement' ? t('实现', 'build') : ph.id === 'review' ? t('审查', 'review') : ph.id === 'test' ? t('测试', 'test') : t('交付', 'deliver')
         flow.push(h('span', { key: 'ph' + ph.id, className: cls }, esc(mark + ' ' + short)))
       })
       return h('div', {
