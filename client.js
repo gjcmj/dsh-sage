@@ -463,6 +463,7 @@ window.__ModuleLoader__.load({
       '.exp-pjart.off{border-color:#dfe5ec;color:#9aa6b4;background:#f7f9fb}' +
       '.exp-pjgate2{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}' +
       '.exp-pjreq{font-size:10px;color:#6b7c8f;background:#f4f7fa;border:1px solid #e3e9f0;border-radius:999px;padding:1px 6px}' +
+      '.exp-pjgate-act{display:flex;gap:6px;margin-top:5px}' +
       '.exp-pjrows{display:flex;flex-direction:column;gap:2px;margin-top:6px}' +
       '.exp-pjrow{border-radius:8px;border:1px solid transparent}' +
       '.exp-pjrow.open{background:#f6f9fd;border-color:#d7e0ea}' +
@@ -3750,7 +3751,7 @@ window.__ModuleLoader__.load({
         // 项目链完整条在**两种形态**都显示：侧栏（点紧凑条打开）与全屏画布。
         // 之前只在画布显示 ⇒ 用户点紧凑条只看到「还没有 run」，看不到 PRD 徽标/就绪/产物。
         h(ProjectStrip, { sessionId: sessionId }),
-        h('div', { className: 'exp-body' },
+        inline ? null : h('div', { className: 'exp-body' },
           errV && !/还没有专家团 run/.test(errV) ? h('div', { className: 'exp-err' }, esc(errV)) : null,
           selNode,
           data ? [
@@ -4290,6 +4291,9 @@ window.__ModuleLoader__.load({
       var cpS = useState(false)
       var copied = cpS[0]
       var setCopied = cpS[1]
+      var gmS = useState(null)
+      var gateMsg = gmS[0]
+      var setGateMsg = gmS[1]
       function nextPhaseIdOf(v) {
         var rows = (v && v.phases) || []
         var ph = rows.filter(function (x) { return !x.done && !x.skipped })[0]
@@ -4389,6 +4393,19 @@ window.__ModuleLoader__.load({
             } catch (e) { setCopied(false) }
           } }, esc(copied ? t('已复制 ✓', 'copied ✓') : t('复制命令', 'copy command'))))
       }
+      function gateAct(ph, action) {
+        var runId = p.pipeline && p.pipeline.run && p.pipeline.run.runId
+        if (!runId || !p.cwd) return
+        var note = ''
+        if (action === 'reject') {
+          note = (window.prompt(t('退回原因（会写入决策记录）', 'reason for rejection')) || '').trim()
+          if (!note) return
+        }
+        fetch('/plugins/dsh-expert-team/gate', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspace: p.cwd, runId: runId, gate: ph.gate, action: action, note: note }) })
+          .then(function (r) { return r.json() })
+          .then(function (d) { setGateMsg(d && d.ok ? t('已' + (action === 'approve' ? '通过' : '退回') + '，刷新中…', 'done, refreshing…') : t('操作失败：', 'failed: ') + String((d && d.error) || '')) })
+          .catch(function () { setGateMsg(t('操作失败（网络错误）', 'failed (network)')) })
+      }
       function bodyOf(ph) {
         var kids = []
         var artsHere = artFor(ph.id)
@@ -4406,6 +4423,12 @@ window.__ModuleLoader__.load({
           var req = { H1: ['章程', 'AGENTS', '研究计划'], H2: ['调研简报', '综合', '覆盖矩阵', '挑战报告'], H3: ['PRD 定稿', '技术方案', 'TRACE', '开发版 AGENTS', '挑战报告'] }[ph.gate] || []
           var gateText = (ph.gateState === 'passed' ? '✓ ' : ph.gateState === 'waiting' ? '⏸ ' : '○ ') + ph.gate + ' · ' + (ph.gateState === 'passed' ? t('已通过', 'passed') : ph.gateState === 'waiting' ? t('等待你确认', 'waiting for you') : t('未开始', 'not started'))
           kids.push(h('div', { className: 'exp-pjmiss' }, esc(gateText)))
+          if (ph.gateState === 'waiting' && p.pipeline && p.pipeline.run) {
+            kids.push(h('div', { className: 'exp-pjgate-act' },
+              h('button', { className: 'exp-pjbtn', onClick: function () { gateAct(ph, 'approve') }, disabled: !!gateMsg }, t('通过', 'approve')),
+              h('button', { className: 'exp-pjbtn', onClick: function () { gateAct(ph, 'reject') }, disabled: !!gateMsg }, t('退回', 'reject'))))
+            if (gateMsg) kids.push(h('div', { className: 'exp-pjmiss' }, esc(gateMsg)))
+          }
           if (req.length) {
             var reqNodes = req.map(function (x) { return h('span', { key: 'rg-' + x, className: 'exp-pjreq' }, esc('• ' + x)) })
             kids.push(h('div', { className: 'exp-pjgate2' }, reqNodes))
